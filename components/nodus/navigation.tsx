@@ -6,15 +6,7 @@ import { useRouter } from "next/navigation"
 import { Search, User } from "lucide-react"
 import { fetchNodeData, type NodeDatum } from "@/lib/data"
 import { schoolsLight } from "@/lib/graph-data"
-
-type LensId = "cs" | "ingenieria" | "finanzas" | "datos"
-
-const LENTES: { id: LensId; label: string }[] = [
-  { id: "cs",         label: "Ciencias de la Computación" },
-  { id: "ingenieria", label: "Ingeniería" },
-  { id: "finanzas",   label: "Finanzas" },
-  { id: "datos",      label: "Datos / IA" },
-]
+import { usePathCatalog } from "@/hooks/use-active-path"
 
 export function Navigation() {
   const router = useRouter()
@@ -22,8 +14,8 @@ export function Navigation() {
   const [nodes, setNodes]           = useState<NodeDatum[]>([])
   const [query, setQuery]           = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
-  const [selectedLens, setSelectedLens] = useState<LensId>("cs")
-  const [lensOpen, setLensOpen]     = useState(false)
+  const [pathOpen, setPathOpen]     = useState(false)
+  const { catalog, active, setActiveId, isLoading: pathsLoading } = usePathCatalog()
 
   useEffect(() => {
     const loadNodes = async () => {
@@ -31,13 +23,6 @@ export function Navigation() {
       setNodes(data)
     }
     loadNodes()
-  }, [])
-
-  useEffect(() => {
-    const stored = localStorage.getItem("nodus-lente")
-    if (stored && LENTES.some(l => l.id === stored)) {
-      setSelectedLens(stored as LensId)
-    }
   }, [])
 
   const results = useMemo(() =>
@@ -53,13 +38,10 @@ export function Navigation() {
     [query, nodes]
   )
 
-  function handleLensSelect(id: LensId) {
-    setSelectedLens(id)
-    localStorage.setItem("nodus-lente", id)
-    setLensOpen(false)
+  function handlePathSelect(id: string) {
+    setActiveId(id)
+    setPathOpen(false)
   }
-
-  const currentLens = LENTES.find(l => l.id === selectedLens) ?? LENTES[0]
 
   return (
     <header className="brutalist-border-2 border-t-0 border-l-0 border-r-0 bg-background px-6 py-4">
@@ -126,25 +108,27 @@ export function Navigation() {
             </Link>
           </nav>
 
-          {/* Lente selector */}
+          {/* Active path selector */}
           <div className="relative">
             <button
-              onClick={() => setLensOpen(prev => !prev)}
-              onBlur={() => setTimeout(() => setLensOpen(false), 150)}
+              onClick={() => setPathOpen(prev => !prev)}
+              onBlur={() => setTimeout(() => setPathOpen(false), 150)}
               className="flex items-center gap-2 border-2 border-accent bg-background px-4 py-2"
             >
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">LENTE</span>
-              <span className="font-sans text-sm font-semibold">{currentLens.label}</span>
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">MI RUTA</span>
+              <span className="font-sans text-sm font-semibold">
+                {pathsLoading ? "Cargando…" : active?.name ?? "Elegí una ruta"}
+              </span>
             </button>
-            {lensOpen && (
+            {pathOpen && catalog.length > 0 && (
               <div className="absolute right-0 top-full z-50 min-w-full border-2 border-foreground bg-background shadow-[4px_4px_0_#0A0A0A]">
-                {LENTES.filter(l => l.id !== selectedLens).map(lens => (
+                {catalog.filter(p => p.id !== active?.id).map(p => (
                   <button
-                    key={lens.id}
-                    onClick={() => handleLensSelect(lens.id)}
+                    key={p.id}
+                    onClick={() => handlePathSelect(p.id)}
                     className="block w-full whitespace-nowrap px-4 py-2 text-left font-sans text-sm font-semibold hover:bg-secondary"
                   >
-                    {lens.label}
+                    {p.name}
                   </button>
                 ))}
               </div>

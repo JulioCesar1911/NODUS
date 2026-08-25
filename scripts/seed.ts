@@ -36,6 +36,7 @@ async function seed() {
         angle: node.angle,
         difficulty: node.diff,
         estado: "published",
+        careers: node.careers ?? [],
       },
       { onConflict: "id" }
     )

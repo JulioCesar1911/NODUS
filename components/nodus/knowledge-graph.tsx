@@ -8,7 +8,9 @@ import { schoolsLight } from "@/lib/graph-data"
 
 interface Props {
   compact?: boolean
-  activeSchool?: string
+  activeSchools?: string[]
+  // When provided, skip the internal fetch and render this pre-filtered pool.
+  nodes?: NodeDatum[]
 }
 
 const MODE_LABELS: Record<GraphMode, string> = {
@@ -26,10 +28,10 @@ const SCHOOL_LABELS: Record<string, string> = {
   hum:    "HUMANIDADES",
 }
 
-export function KnowledgeGraph({ compact = false, activeSchool }: Props) {
+export function KnowledgeGraph({ compact = false, activeSchools, nodes: nodesProp }: Props) {
   const [isDark, setIsDark]                     = useState(false)
-  const [nodes, setNodes]                       = useState<NodeDatum[]>([])
-  const [isLoading, setIsLoading]               = useState(true)
+  const [nodes, setNodes]                       = useState<NodeDatum[]>(nodesProp ?? [])
+  const [isLoading, setIsLoading]               = useState(nodesProp === undefined)
   const [activeMode, setActiveMode]             = useState<GraphMode>("explore")
   const [selectedEgoId, setSelectedEgoId]       = useState<string | null>(null)
   const [selectedDestId, setSelectedDestId]     = useState<string | null>(null)
@@ -46,6 +48,11 @@ export function KnowledgeGraph({ compact = false, activeSchool }: Props) {
   )
 
   useEffect(() => {
+    if (nodesProp !== undefined) {
+      setNodes(nodesProp)
+      setIsLoading(false)
+      return
+    }
     const loadNodes = async () => {
       setIsLoading(true)
       const data = await fetchNodeData()
@@ -53,7 +60,7 @@ export function KnowledgeGraph({ compact = false, activeSchool }: Props) {
       setIsLoading(false)
     }
     loadNodes()
-  }, [])
+  }, [nodesProp])
 
   useEffect(() => {
     const root = document.documentElement
@@ -97,7 +104,7 @@ export function KnowledgeGraph({ compact = false, activeSchool }: Props) {
   }
 
   const { canvasRef, tooltipData, tooltipPosition, tooltipVisible, legendItems, noRoutePath } =
-    useGraphEngine(isDark, nodes, handleNodeClick, activeSchool, activeMode, selectedEgoId, selectedDestId)
+    useGraphEngine(isDark, nodes, handleNodeClick, activeSchools, activeMode, selectedEgoId, selectedDestId)
 
   const panelNode   = panelId ? nodes.find(n => n.id === panelId) : null
   const panelSchool = panelNode ? schoolsLight.find(s => s.id === panelNode.school) : null
@@ -197,6 +204,18 @@ export function KnowledgeGraph({ compact = false, activeSchool }: Props) {
           ref={canvasRef}
           style={{ display: "block", width: "100%", height: "100%" }}
         />
+
+        {/* Empty state: filter mode with zero schools selected */}
+        {activeSchools && activeSchools.length === 0 && !isLoading && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+            <div className="brutalist-border-2 bg-background px-6 py-4 max-w-md text-center">
+              <p className="font-serif text-lg">Elige una o más ramas de conocimiento</p>
+              <p className="font-mono text-xs text-muted-foreground mt-1">
+                Los nodos y sus conexiones aparecerán al seleccionar
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Hover tooltip */}
         {tooltipVisible && tooltipData && (

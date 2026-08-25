@@ -10,6 +10,7 @@ export interface NodeDatum {
   angle: number
   diff: number
   prereqs: string[]
+  careers: string[]
 }
 
 export interface NodeContent {
@@ -45,10 +46,10 @@ export async function fetchNodeData(): Promise<NodeDatum[]> {
     const prereqMap = new Map<string, string[]>()
     if (edges) {
       edges.forEach((edge: any) => {
-        if (!prereqMap.has(edge.target_id)) {
-          prereqMap.set(edge.target_id, [])
+        if (!prereqMap.has(edge.to_node)) {
+          prereqMap.set(edge.to_node, [])
         }
-        prereqMap.get(edge.target_id)!.push(edge.source_id)
+        prereqMap.get(edge.to_node)!.push(edge.from_node)
       })
     }
 
@@ -61,6 +62,7 @@ export async function fetchNodeData(): Promise<NodeDatum[]> {
       angle: n.angle,
       diff: n.difficulty || 0,
       prereqs: prereqMap.get(n.id) || [],
+      careers: n.careers || [],
     }))
 
     cachedNodes = result
@@ -103,8 +105,8 @@ export async function getNodeEdges(): Promise<Array<{ source: string; target: st
     if (!data) return []
 
     return data.map((edge: any) => ({
-      source: edge.source_id,
-      target: edge.target_id,
+      source: edge.from_node,
+      target: edge.to_node,
     }))
   } catch (error) {
     console.error("Error fetching node edges:", error)

@@ -1,8 +1,8 @@
 import { RutaPage } from "@/components/nodus/ruta-page"
 
 export const metadata = {
-  title: "Fundamentos Matemáticos — NODUS",
-  description: "Ruta de aprendizaje: Cálculo, álgebra lineal, probabilidad y estadística.",
+  title: "Mi ruta — NODUS",
+  description: "Tu carrera activa y el progreso por nodo.",
 }
 
 export default function Page() {

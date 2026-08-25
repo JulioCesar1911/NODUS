@@ -27,15 +27,6 @@ type Edge = { from: ComputedNode; to: ComputedNode }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SCHOOL_FILTER_MAP: Record<string, string> = {
-  "MATEMÁTICAS": "math",
-  "CS":          "cs",
-  "INGENIERÍA":  "eng",
-  "NEGOCIOS":    "biz",
-  "SALUD":       "health",
-  "HUMANIDADES": "hum",
-}
-
 const CX = 380
 const CY = 340
 const ACCENT    = "#FF6B35"
@@ -124,7 +115,7 @@ export function useGraphEngine(
   isDark: boolean,
   nodes: NodeDatum[],
   onNodeClick?: (nodeId: string) => void,
-  activeSchool?: string,
+  activeSchools?: string[],
   mode: GraphMode = "explore",
   selectedEgoId: string | null = null,
   selectedDestId: string | null = null,
@@ -214,9 +205,9 @@ export function useGraphEngine(
     const ro = new ResizeObserver(resizeCanvas)
     ro.observe(canvas)
 
-    const activeId = (activeSchool && activeSchool !== "TODOS")
-      ? (SCHOOL_FILTER_MAP[activeSchool] ?? null)
-      : null
+    // School filter: null = no filter (all visible); Set = only these school IDs
+    // are visible. An empty Set means "no school selected" (nothing visible).
+    const schoolFilter: Set<string> | null = activeSchools ? new Set(activeSchools) : null
 
     // ── Render ──────────────────────────────────────────────────────────────
 
@@ -295,6 +286,14 @@ export function useGraphEngine(
         // Skip edges with an invisible endpoint
         if (visibleSet && (!visibleSet.has(from.id) || !visibleSet.has(to.id))) continue
 
+        // School filter: only draw edges where both endpoints are in a selected school
+        // (center is always considered visible so root edges stay drawn)
+        if (schoolFilter && !visibleSet) {
+          const fromVisible = from.id === "center" || schoolFilter.has(from.school)
+          const toVisible   = to.id   === "center" || schoolFilter.has(to.school)
+          if (!fromVisible || !toVisible) continue
+        }
+
         const x1 = from.x, y1 = from.y, x2 = to.x, y2 = to.y
         const dx = x2 - x1, dy = y2 - y1
         const mx = (x1 + x2) / 2, my = (y1 + y2) / 2
@@ -319,16 +318,19 @@ export function useGraphEngine(
           strokeColor     = edgeColor
           ctx.lineWidth   = 2 / zoom
           ctx.globalAlpha = 1
-        } else {
-          strokeColor = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"
+        } else if (hoveredId && !visibleSet) {
+          strokeColor     = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"
           ctx.lineWidth   = 0.7 / zoom
-          if (hoveredId && !visibleSet) {
-            ctx.globalAlpha = 0.25
-          } else if (activeId && !visibleSet && from.school !== activeId && to.school !== activeId) {
-            ctx.globalAlpha = 0.15
-          } else {
-            ctx.globalAlpha = 1
-          }
+          ctx.globalAlpha = 0.25
+        } else if (schoolFilter) {
+          // Both endpoints are visible (checked above) — draw with school color
+          strokeColor     = edgeColor
+          ctx.lineWidth   = 1 / zoom
+          ctx.globalAlpha = 1
+        } else {
+          strokeColor     = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"
+          ctx.lineWidth   = 0.7 / zoom
+          ctx.globalAlpha = 1
         }
         ctx.strokeStyle = strokeColor
 
@@ -383,13 +385,16 @@ export function useGraphEngine(
         const nx = node.x - hw, ny = node.y - hh
 
         // Opacity
+        let nodeAlpha = 1
         if (visibleSet) {
-          ctx.globalAlpha = visibleSet.has(node.id) ? 1 : 0.08
+          nodeAlpha = visibleSet.has(node.id) ? 1 : 0.08
         } else if (hoveredId && !isCenter) {
-          ctx.globalAlpha = connectedIds.has(node.id) ? 1 : 0.2
-        } else if (activeId && !isCenter && node.school !== activeId) {
-          ctx.globalAlpha = 0.15
+          nodeAlpha = connectedIds.has(node.id) ? 1 : 0.2
+        } else if (schoolFilter && !isCenter) {
+          nodeAlpha = schoolFilter.has(node.school) ? 1 : 0
         }
+        if (nodeAlpha === 0) continue
+        ctx.globalAlpha = nodeAlpha
 
         // Shadow
         ctx.fillStyle = "rgba(0,0,0,0.1)"
@@ -437,7 +442,7 @@ export function useGraphEngine(
             ctx.beginPath()
             ctx.arc(dotX, dotY, 1.5, 0, Math.PI * 2)
             ctx.fillStyle   = color
-            ctx.globalAlpha = 0.5
+            ctx.globalAlpha = 0.5 * nodeAlpha
             ctx.fill()
           }
         }
@@ -532,6 +537,11 @@ export function useGraphEngine(
       // Suppress hover for invisible nodes in ego/ruta mode
       const curVS = getVisibleSet(st.mode, st.selectedEgoId, st.routePathIds, st.nodes)
       if (curVS && newId && !curVS.has(newId)) newId = null
+      // Suppress hover for nodes not in the school filter
+      if (!curVS && schoolFilter && newId && newId !== "center") {
+        const hoveredNode = st.nodes.find(n => n.id === newId)
+        if (hoveredNode && !schoolFilter.has(hoveredNode.school)) newId = null
+      }
 
       if (newId !== st.hoveredId) {
         st.hoveredId = newId
@@ -597,6 +607,8 @@ export function useGraphEngine(
             if (!vs || vs.has(hit.id)) {
               st.onNodeClick(hit.id)
             }
+          } else if (schoolFilter && hit.id !== "center" && !schoolFilter.has(hit.school)) {
+            // school filter active: nodes outside selected schools are not clickable
           } else {
             st.onNodeClick(hit.id)
           }
@@ -655,7 +667,7 @@ export function useGraphEngine(
       canvas.removeEventListener("mouseleave", onMouseLeave)
       window.removeEventListener("mouseup",    onWindowMouseUp)
     }
-  }, [isDark, activeSchool, nodes])
+  }, [isDark, activeSchools, nodes])
 
   return { canvasRef, tooltipData, tooltipPosition, tooltipVisible, legendItems, noRoutePath }
 }

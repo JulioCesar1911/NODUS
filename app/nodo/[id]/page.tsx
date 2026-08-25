@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Navigation } from "@/components/nodus/navigation"
 import { Footer } from "@/components/nodus/footer"
+import { ListoButton } from "@/components/nodus/listo-button"
 import { schoolsLight } from "@/lib/graph-data"
 import { fetchNodeData, getNodeContent } from "@/lib/data"
 
@@ -170,6 +171,9 @@ export default async function NodePage({ params }: { params: Promise<{ id: strin
 
             {/* ── Right: sidebar ── */}
             <aside className="space-y-5">
+
+              {/* LISTO toggle */}
+              <ListoButton nodeId={node.id} />
 
               {/* Prerequisites */}
               <div className="brutalist-border brutalist-shadow-sm bg-background p-4">
