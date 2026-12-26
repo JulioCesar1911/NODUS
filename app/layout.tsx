@@ -1,22 +1,25 @@
 import type { Metadata } from 'next'
-import { Newsreader, Source_Sans_3, Source_Code_Pro } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-const newsreader = Newsreader({ 
-  subsets: ["latin"],
+const newsreader = localFont({
+  src: './fonts/newsreader-latin.woff2',
+  weight: '200 800',
   variable: '--font-newsreader',
   display: 'swap',
 });
 
-const sourceSans = Source_Sans_3({ 
-  subsets: ["latin"],
+const sourceSans = localFont({
+  src: './fonts/source-sans-3-latin.woff2',
+  weight: '200 900',
   variable: '--font-source-sans',
   display: 'swap',
 });
 
-const sourceCode = Source_Code_Pro({ 
-  subsets: ["latin"],
+const sourceCode = localFont({
+  src: './fonts/source-code-pro-latin.woff2',
+  weight: '200 900',
   variable: '--font-source-code',
   display: 'swap',
 });
