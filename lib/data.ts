@@ -1,5 +1,6 @@
 import { supabase } from "./supabase"
 import { schoolsLight, schoolsDark } from "./graph-data"
+import { mapNodes } from "./node-mapper"
 
 export interface NodeDatum {
   id: string
@@ -43,27 +44,7 @@ export async function fetchNodeData(): Promise<NodeDatum[]> {
 
     if (edgesError) throw edgesError
 
-    const prereqMap = new Map<string, string[]>()
-    if (edges) {
-      edges.forEach((edge: any) => {
-        if (!prereqMap.has(edge.to_node)) {
-          prereqMap.set(edge.to_node, [])
-        }
-        prereqMap.get(edge.to_node)!.push(edge.from_node)
-      })
-    }
-
-    const result: NodeDatum[] = nodes.map((n: any) => ({
-      id: n.id,
-      label: n.label,
-      desc: n.description,
-      school: n.school,
-      ring: n.ring,
-      angle: n.angle,
-      diff: n.difficulty || 0,
-      prereqs: prereqMap.get(n.id) || [],
-      careers: n.careers || [],
-    }))
+    const result = mapNodes(nodes, edges || [])
 
     cachedNodes = result
     return result
