@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
 const newsreader = localFont({
@@ -56,7 +55,6 @@ export default function RootLayout({
     <html lang="es" className={`${newsreader.variable} ${sourceSans.variable} ${sourceCode.variable} bg-background`}>
       <body className="font-sans antialiased">
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )
